@@ -82,7 +82,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
 .demo{background:var(--goldbg);color:var(--ink);font-size:13px;text-align:center;padding:8px 16px}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:10px 16px 40px}
-footer a{color:var(--soft)}
+footer a{color:var(--soft)}footer{line-height:2}
 /* panel */
 .ptop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
 .ptop h2{font-size:32px}
@@ -211,7 +211,7 @@ footer a{color:var(--soft)}
     </div>
   </section>
 </main>
-<footer>Kas Lash Studio · Barcelona · <a href="#panel">Acceso estudio</a></footer>
+<footer>Kas Lash Studio · Barcelona<br><a href="https://www.instagram.com/kaslash.bcn/" target="_blank" rel="noopener">Instagram @kaslash.bcn</a> · <a href="https://wa.me/34664452979" target="_blank" rel="noopener">WhatsApp +34 664 452 979</a> · <a href="#panel">Acceso estudio</a></footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -226,7 +226,7 @@ const SERVICES = ["Lifting de pestañas","Extensiones de pestañas","Relleno / m
 const DAYN = ["dom","lun","mar","mié","jue","vie","sáb"];
 const DAYL = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const MON = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const DEF_CFG = {dias:[1,2,3,4,5,6], inicio:"05:00", fin:"18:00", whatsapp:"", antelacion:30};
+const DEF_CFG = {dias:[1,2,3,4,5,6], inicio:"05:00", fin:"18:00", whatsapp:"34664452979", antelacion:30};
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = t => { const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("on"),2600); };

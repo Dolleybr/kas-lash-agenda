@@ -6,7 +6,7 @@ create table if not exists config (
   dias int[] not null default '{1,2,3,4,5,6}',
   inicio text not null default '05:00',
   fin text not null default '18:00',
-  whatsapp text default '',
+  whatsapp text default '34664452979',
   antelacion int not null default 30
 );
 insert into config (id) values (1) on conflict do nothing;
