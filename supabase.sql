@@ -4,7 +4,7 @@
 create table if not exists config (
   id int primary key default 1 check (id = 1),
   dias int[] not null default '{1,2,3,4,5,6}',
-  inicio text not null default '05:00',
+  inicio text not null default '09:00',
   fin text not null default '18:00',
   whatsapp text default '34664452979',
   antelacion int not null default 30
@@ -69,3 +69,6 @@ grant select, delete on reservas to authenticated;
 grant select, insert, update, delete on bloqueos to authenticated;
 grant insert, update on config to authenticated;
 grant execute on function esta_bloqueado(date, text) to anon, authenticated;
+
+-- Citas de 4 h (combo): las dos franjas comparten "grupo"
+alter table reservas add column if not exists grupo text;

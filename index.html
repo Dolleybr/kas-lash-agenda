@@ -41,7 +41,7 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
 .step{margin-bottom:30px}.step:last-child{margin-bottom:0}
 .step h2{font-size:26px;display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
 .step h2 span{font-family:Jost,sans-serif;font-size:13px;font-weight:600;color:var(--gold);background:var(--goldbg);border-radius:99px;padding:2px 10px}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.sgroup{margin-bottom:14px}.sg{font-size:13px;font-weight:600;color:var(--gold);margin-bottom:8px}
 button{font:inherit;color:inherit;cursor:pointer}
 .chip{min-height:44px;padding:8px 18px;border-radius:99px;border:1px solid var(--line);background:transparent}
 .chip[aria-pressed=true]{border-color:var(--gold);background:var(--goldbg);color:var(--ink);font-weight:500}
@@ -51,7 +51,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .day small{font-size:13px;color:var(--soft);text-transform:lowercase}
 .day[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .day[aria-pressed=true] small{color:inherit}
-.day:disabled{opacity:.35;cursor:not-allowed}
+.day:disabled{opacity:.35;cursor:not-allowed}.pday{width:84px}.pday .cnt{font-size:12px;white-space:nowrap}
 .dayrow{display:flex;align-items:center;gap:8px}.dayrow .days{flex:1}
 .arrow{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -124,7 +124,7 @@ footer a{color:var(--soft)}footer{line-height:2}
     <div id="bookForm">
       <div class="step">
         <h2><span>1</span>Servicio</h2>
-        <div class="chips" id="services"></div>
+        <div id="services"></div>
       </div>
       <div class="step">
         <h2><span>2</span>Día</h2>
@@ -160,6 +160,7 @@ footer a{color:var(--soft)}footer{line-height:2}
       <div class="actions">
         <a class="ghost" id="calLink" target="_blank" rel="noopener">Añadir a Google Calendar</a>
         <a class="ghost" id="waStudio" target="_blank" rel="noopener" hidden>Escribir al estudio por WhatsApp</a>
+        <a class="ghost" id="mapLink" target="_blank" rel="noopener">Cómo llegar</a>
         <button class="ghost" id="again">Hacer otra reserva</button>
       </div>
     </div>
@@ -186,7 +187,8 @@ footer a{color:var(--soft)}footer{line-height:2}
       </div>
       <div id="tab-agenda">
         <div class="stats" id="stats"></div>
-        <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="ghost mini" id="copyToday">Copiar citas de hoy</button></div>
+        <div class="dayrow" style="margin-bottom:8px"><div class="days" id="pDays" aria-label="Filtrar por día"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button class="chip mini" id="pAll" aria-pressed="false">Ver todas</button><button class="ghost mini" id="copyToday">Copiar citas del día</button></div>
         <div id="agenda"></div>
       </div>
       <div id="tab-bloqueos" hidden>
@@ -211,7 +213,7 @@ footer a{color:var(--soft)}footer{line-height:2}
     </div>
   </section>
 </main>
-<footer>Kas Lash Studio · Barcelona<br><a href="https://www.instagram.com/kaslash.bcn/" target="_blank" rel="noopener">Instagram @kaslash.bcn</a> · <a href="https://wa.me/34664452979" target="_blank" rel="noopener">WhatsApp +34 664 452 979</a> · <a href="#panel">Acceso estudio</a></footer>
+<footer>Kas Lash Studio · <a href="https://www.google.com/maps/search/?api=1&amp;query=Kas%20Lash%20Studio%2C%20Via%20Augusta%20149%2C%2008021%20Barcelona" target="_blank" rel="noopener">Via Augusta 149, Barcelona</a><br><a href="https://www.instagram.com/kaslash.bcn/" target="_blank" rel="noopener">Instagram @kaslash.bcn</a> · <a href="https://wa.me/34664452979" target="_blank" rel="noopener">WhatsApp +34 664 452 979</a> · <a href="#panel">Acceso estudio</a></footer>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -222,11 +224,28 @@ const SUPABASE_URL = "https://bbuygmbkwklqamojndvo.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJidXlnbWJrd2tscWFtb2puZHZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzEwMzUsImV4cCI6MjExMTY0NzAzNX0.KfVF3E0r_g4HwH6NCMsERwFvGw7Fd0bIyCAaFWM_o7Y";
 // =======================================================================================
 const DUR = 120; // minutos por cita (2 h)
-const SERVICES = ["Lifting de pestañas","Extensiones de pestañas","Relleno / mantenimiento","Diseño de cejas","Otro"];
+const SERVICES = [
+  {g:"Pestañas",n:"Extensiones de pestañas pelo a pelo"},
+  {g:"Pestañas",n:"Extensiones pelo a pelo volumen"},
+  {g:"Pestañas",n:"Extensiones de pestañas 3D-4D"},
+  {g:"Pestañas",n:"Extensiones de pestañas 5D-6D"},
+  {g:"Pestañas",n:"Extensiones volumen ruso"},
+  {g:"Pestañas",n:"Extensiones efecto eyeliner 2D-3D"},
+  {g:"Pestañas",n:"Relleno de extensiones"},
+  {g:"Pestañas",n:"Retoque de pestañas"},
+  {g:"Pestañas",n:"Retirada de extensiones"},
+  {g:"Pestañas",n:"Lifting de pestañas + tinte"},
+  {g:"Cejas",n:"Lifting o laminado de cejas con tinte"},
+  {g:"Cejas",n:"Diseño + tinte de cejas"},
+  {g:"Cejas",n:"Tinte de cejas y depilación"},
+  {g:"Combo",n:"Laminado de cejas + lifting de pestañas",b:2}
+];
+const ADDR = "Via Augusta 149, Barcelona";
+const MAPS = "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Kas Lash Studio, Via Augusta 149, 08021 Barcelona");
 const DAYN = ["dom","lun","mar","mié","jue","vie","sáb"];
 const DAYL = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const MON = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const DEF_CFG = {dias:[1,2,3,4,5,6], inicio:"05:00", fin:"18:00", whatsapp:"34664452979", antelacion:30};
+const DEF_CFG = {dias:[1,2,3,4,5,6], inicio:"09:00", fin:"18:00", whatsapp:"34664452979", antelacion:30};
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = t => { const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("on"),2600); };
@@ -251,12 +270,12 @@ if (sb) {
   api = {
     async config(){ const {data}=await sb.from("config").select("*").eq("id",1).maybeSingle(); return {...DEF_CFG,...(data||{})}; },
     async ocupados(desde,hasta){ const {data,error}=await sb.rpc("horarios_ocupados",{desde,hasta}); if(error) throw error; return data||[]; },
-    async reservar(r){ const {error}=await sb.from("reservas").insert(r); if(error){ if(error.code==="23505"||/ocupad|bloque|row-level/i.test(error.message)) return "ocupado"; throw error; } return "ok"; },
+    async reservar(rows){ let {error}=await sb.from("reservas").insert(rows); if(error&&/grupo/i.test(error.message||"")) ({error}=await sb.from("reservas").insert(rows.map(({grupo,...r})=>r))); if(error){ if(error.code==="23505"||/ocupad|bloque|row-level/i.test(error.message)) return "ocupado"; throw error; } return "ok"; },
     async login(email,pass){ const {error}=await sb.auth.signInWithPassword({email,password:pass}); if(error) throw error; },
     async session(){ const {data}=await sb.auth.getSession(); return !!data.session; },
     async logout(){ await sb.auth.signOut(); },
     async reservas(desde){ const {data,error}=await sb.from("reservas").select("*").gte("fecha",desde).order("fecha").order("hora"); if(error) throw error; return data; },
-    async cancelar(id){ const {error}=await sb.from("reservas").delete().eq("id",id); if(error) throw error; },
+    async cancelar(r){ const q=sb.from("reservas").delete(); const {error}=await (r.grupo?q.eq("grupo",r.grupo):q.eq("id",r.id)); if(error) throw error; },
     async bloqueos(desde){ const {data,error}=await sb.from("bloqueos").select("*").gte("fecha",desde); if(error) throw error; return data; },
     async bloquear(fecha,hora){ const {error}=await sb.from("bloqueos").insert({fecha,hora}); if(error) throw error; },
     async desbloquear(id){ const {error}=await sb.from("bloqueos").delete().eq("id",id); if(error) throw error; },
@@ -268,10 +287,10 @@ if (sb) {
   api = {
     async config(){ return {...DEF_CFG,...(demoStore.get("config")||{})}; },
     async ocupados(desde,hasta){ return [...R().map(r=>({fecha:r.fecha,hora:r.hora})),...B().map(b=>({fecha:b.fecha,hora:b.hora||"*"}))].filter(x=>x.fecha>=desde&&x.fecha<=hasta); },
-    async reservar(r){ const all=R(); if(all.some(x=>x.fecha===r.fecha&&x.hora===r.hora)||B().some(b=>b.fecha===r.fecha&&(!b.hora||b.hora===r.hora))) return "ocupado"; all.push({...r,id:Date.now().toString(36)}); demoStore.set("reservas",all); return "ok"; },
+    async reservar(rows){ const all=R(); if(rows.some(r=>all.some(x=>x.fecha===r.fecha&&x.hora===r.hora)||B().some(b=>b.fecha===r.fecha&&(!b.hora||b.hora===r.hora)))) return "ocupado"; rows.forEach((r,k)=>all.push({...r,id:Date.now().toString(36)+k})); demoStore.set("reservas",all); return "ok"; },
     async login(){}, async session(){ return !!demoStore.get("sesion"); }, async logout(){ demoStore.set("sesion",false); },
     async reservas(desde){ return R().filter(r=>r.fecha>=desde).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)); },
-    async cancelar(id){ demoStore.set("reservas",R().filter(r=>r.id!==id)); },
+    async cancelar(r){ demoStore.set("reservas",R().filter(x=>r.grupo?x.grupo!==r.grupo:x.id!==r.id)); },
     async bloqueos(desde){ return B().filter(b=>b.fecha>=desde); },
     async bloquear(fecha,hora){ const b=B(); b.push({id:Date.now().toString(36),fecha,hora}); demoStore.set("bloqueos",b); },
     async desbloquear(id){ demoStore.set("bloqueos",B().filter(b=>b.id!==id)); },
@@ -280,14 +299,19 @@ if (sb) {
 }
 
 // ---- estado de la reserva ----
-const st = {cfg:DEF_CFG, servicio:SERVICES[0], fecha:null, hora:null, busy:new Map()};
+const st = {cfg:DEF_CFG, servicio:SERVICES[0].n, fecha:null, hora:null, busy:new Map()};
+const svc = () => SERVICES.find(s=>s.n===st.servicio) || SERVICES[0];
+const blocks = () => svc().b || 1;
+const endOf = h => toTime(toMin(h)+DUR*blocks());
 const taken = (f,h) => { const s=st.busy.get(f); return !!s && (s.has("*")||s.has(h)); };
 const isPast = (f,h) => f===madridToday() && toMin(h) <= toMin(madridNow()) + 60;
-const freeSlots = f => slotsFor(st.cfg).filter(h=>!taken(f,h)&&!isPast(f,h));
+const canBook = (f,h) => { if(taken(f,h)||isPast(f,h)) return false; if(blocks()<2) return true; const n=toTime(toMin(h)+DUR); return slotsFor(st.cfg).includes(n) && !taken(f,n); };
+const freeSlots = f => slotsFor(st.cfg).filter(h=>canBook(f,h));
 const openDay = f => st.cfg.dias.includes(parse(f).getUTCDay());
 
 function renderServices(){
-  $("services").innerHTML = SERVICES.map(s=>`<button class="chip" type="button" aria-pressed="${s===st.servicio}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+  const groups=[...new Set(SERVICES.map(s=>s.g))];
+  $("services").innerHTML = groups.map(g=>`<div class="sgroup"><div class="sg">${esc(g)}</div><div class="chips">${SERVICES.filter(s=>s.g===g).map(s=>`<button class="chip" type="button" aria-pressed="${s.n===st.servicio}" data-s="${esc(s.n)}">${esc(s.n)}${s.b?` <span class="hint">· 4 h</span>`:""}</button>`).join("")}</div></div>`).join("");
 }
 function renderDays(){
   const today=madridToday(), list=[];
@@ -298,11 +322,11 @@ function renderDays(){
 function renderSlots(){
   if(!st.fecha){ $("slots").innerHTML=`<div class="empty">Primero elige un día.</div>`; return; }
   const all=slotsFor(st.cfg);
-  $("slots").innerHTML = all.map(h=>{ const busy=taken(st.fecha,h)||isPast(st.fecha,h);
-    return `<button class="slot" type="button" data-h="${h}" aria-pressed="${h===st.hora}" ${busy?"disabled":""}><b>${h}</b><small>${busy?"No disponible":"hasta las "+toTime(toMin(h)+DUR)}</small></button>`; }).join("") || `<div class="empty">No hay horas este día.</div>`;
+  $("slots").innerHTML = all.map(h=>{ const busy=!canBook(st.fecha,h);
+    return `<button class="slot" type="button" data-h="${h}" aria-pressed="${h===st.hora}" ${busy?"disabled":""}><b>${h}</b><small>${busy?"No disponible":"hasta las "+endOf(h)}</small></button>`; }).join("") || `<div class="empty">No hay horas este día.</div>`;
 }
 function renderSummary(){
-  $("summary").innerHTML = `<span><b>Servicio:</b> ${esc(st.servicio)}</span><span><b>Día:</b> ${st.fecha?esc(longDate(st.fecha)):"—"}</span><span><b>Hora:</b> ${st.hora?esc(st.hora+" – "+toTime(toMin(st.hora)+DUR)):"—"}</span>`;
+  $("summary").innerHTML = `<span><b>Servicio:</b> ${esc(st.servicio)}</span><span><b>Día:</b> ${st.fecha?esc(longDate(st.fecha)):"—"}</span><span><b>Hora:</b> ${st.hora?esc(st.hora+" – "+endOf(st.hora)):"—"}</span>`;
   $("submitBtn").disabled = !(st.fecha && st.hora);
 }
 function renderAll(){ renderServices(); renderDays(); renderSlots(); renderSummary(); }
@@ -316,7 +340,7 @@ async function loadBusy(){
   if(!st.fecha){ for(let i=0;i<st.cfg.antelacion;i++){ const f=addDays(today,i); if(openDay(f)&&freeSlots(f).length){ st.fecha=f; break; } } }
 }
 
-$("services").addEventListener("click",e=>{ const b=e.target.closest("[data-s]"); if(!b) return; st.servicio=b.dataset.s; renderServices(); renderSummary(); });
+$("services").addEventListener("click",e=>{ const b=e.target.closest("[data-s]"); if(!b) return; st.servicio=b.dataset.s; if(st.fecha&&st.hora&&!canBook(st.fecha,st.hora)) st.hora=null; renderServices(); renderDays(); renderSlots(); renderSummary(); });
 $("days").addEventListener("click",e=>{ const b=e.target.closest("[data-f]"); if(!b||b.disabled) return; st.fecha=b.dataset.f; st.hora=null; renderDays(); renderSlots(); renderSummary(); });
 $("slots").addEventListener("click",e=>{ const b=e.target.closest("[data-h]"); if(!b||b.disabled) return; st.hora=b.dataset.h; renderSlots(); renderSummary(); });
 $("prevDays").onclick=()=>$("days").scrollBy({left:-320,behavior:"smooth"});
@@ -329,7 +353,10 @@ $("form").addEventListener("submit", async e=>{
   $("formErr").textContent = err; if(err) return;
   $("submitBtn").disabled=true; $("submitBtn").textContent="Reservando…";
   try{
-    const res = await api.reservar({fecha:st.fecha,hora:st.hora,nombre,apellidos,telefono:"+"+tel,servicio:st.servicio});
+    const base={fecha:st.fecha,hora:st.hora,nombre,apellidos,telefono:"+"+tel,servicio:st.servicio};
+    let rows=[base];
+    if(blocks()>1){ const g=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)); rows=[{...base,grupo:g},{...base,hora:toTime(toMin(st.hora)+DUR),grupo:g}]; }
+    const res = await api.reservar(rows);
     if(res==="ocupado"){ $("formErr").textContent="Vaya, alguien acaba de reservar esa hora. Elige otra, por favor."; await loadBusy(); renderAll(); return; }
     showDone(nombre);
   }catch(x){ $("formErr").textContent="No hemos podido guardar la reserva. Inténtalo de nuevo en un momento."; }
@@ -337,19 +364,20 @@ $("form").addEventListener("submit", async e=>{
 });
 
 function showDone(nombre){
-  const f=st.fecha, h=st.hora, fin=toTime(toMin(h)+DUR);
-  $("doneText").textContent = `Gracias, ${nombre}. Te esperamos el ${longDate(f)} a las ${h} (hasta las ${fin}) para ${st.servicio.toLowerCase()}.`;
+  const f=st.fecha, h=st.hora, fin=endOf(h);
+  $("doneText").textContent = `Gracias, ${nombre}. Te esperamos el ${longDate(f)} a las ${h} (hasta las ${fin}) para ${st.servicio.toLowerCase()}. Estamos en ${ADDR}.`;
   const d=f.replace(/-/g,""), t1=h.replace(":","")+"00", t2=fin.replace(":","")+"00";
-  $("calLink").href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Cita en Kas Lash Studio")}&dates=${d}T${t1}/${d}T${t2}&ctz=Europe/Madrid&details=${encodeURIComponent(st.servicio)}&location=${encodeURIComponent("Kas Lash Studio, Barcelona")}`;
+  $("calLink").href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Cita en Kas Lash Studio")}&dates=${d}T${t1}/${d}T${t2}&ctz=Europe/Madrid&details=${encodeURIComponent(st.servicio)}&location=${encodeURIComponent("Kas Lash Studio, Via Augusta 149, 08021 Barcelona")}`;
   const wa=normPhone(st.cfg.whatsapp||"");
   $("waStudio").hidden = !wa;
   if(wa) $("waStudio").href = `https://wa.me/${wa}?text=${encodeURIComponent(`Hola, soy ${nombre}. Acabo de reservar ${st.servicio} el ${longDate(f)} a las ${h}.`)}`;
+  $("mapLink").href=MAPS;
   $("bookForm").hidden=true; $("done").hidden=false; $("done").scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("again").onclick=async()=>{ $("form").reset(); st.hora=null; st.fecha=null; $("done").hidden=true; $("bookForm").hidden=false; await loadBusy(); renderAll(); };
 
 // ================= PANEL DEL ESTUDIO =================
-const pn = {tab:"agenda", res:[], blo:[]};
+const pn = {tab:"agenda", res:[], blo:[], dia:null};
 async function showPanel(){
   if(!(await api.session())){ $("login").hidden=false; $("panel").hidden=true; return; }
   $("login").hidden=true; $("panel").hidden=false;
@@ -360,24 +388,35 @@ async function refreshPanel(){
   catch(x){ toast("No se pudieron cargar los datos"); }
   renderAgenda(); renderBlo(); renderCfg();
 }
+const firstRows = list => { const seen=new Set(); return list.filter(r=>{ if(!r.grupo) return true; if(seen.has(r.grupo)) return false; seen.add(r.grupo); return true; }); };
+const endRow = r => { const parts=pn.res.filter(x=>r.grupo&&x.grupo===r.grupo); const last=(parts.length?parts:[r]).map(x=>String(x.hora).slice(0,5)).sort().pop(); return toTime(toMin(last)+DUR); };
 function renderAgenda(){
-  const t=madridToday(), w=addDays(t,6);
-  const hoy=pn.res.filter(r=>r.fecha===t).length, sem=pn.res.filter(r=>r.fecha<=w).length;
-  $("stats").innerHTML = `<div class="stat"><b>${hoy}</b><small>citas hoy</small></div><div class="stat"><b>${sem}</b><small>próximos 7 días</small></div><div class="stat"><b>${pn.res.length}</b><small>total pendientes</small></div>`;
-  if(!pn.res.length){ $("agenda").innerHTML=`<div class="empty">Todavía no hay citas. Cuando una clienta reserve, aparecerá aquí.</div>`; return; }
-  const groups={}; pn.res.forEach(r=>(groups[r.fecha]=groups[r.fecha]||[]).push(r));
-  $("agenda").innerHTML = Object.keys(groups).sort().map(f=>`<div class="dgroup"><h3>${f===t?"Hoy · ":""}${esc(longDate(f))}</h3>${groups[f].map(r=>{
-    const tel=normPhone(r.telefono), msg=`Hola ${r.nombre}, te recordamos tu cita en Kas Lash Studio el ${longDate(r.fecha)} a las ${String(r.hora).slice(0,5)}. ¡Te esperamos!`;
-    return `<div class="row"><div class="h">${esc(String(r.hora).slice(0,5))}</div><div class="who"><b>${esc(r.nombre)} ${esc(r.apellidos)}</b><small>${esc(r.servicio||"")} · ${esc(r.telefono)}</small></div><div class="btns"><a class="ghost mini" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}">Recordatorio WhatsApp</a><button class="ghost mini danger" data-cancel="${esc(r.id)}">Cancelar</button></div></div>`; }).join("")}</div>`).join("");
+  const t=madridToday(), w=addDays(t,6), uniq=firstRows(pn.res);
+  if(pn.dia===null) pn.dia=t;
+  const hoy=uniq.filter(r=>r.fecha===t).length, sem=uniq.filter(r=>r.fecha<=w).length;
+  $("stats").innerHTML = `<div class="stat"><b>${hoy}</b><small>citas hoy</small></div><div class="stat"><b>${sem}</b><small>próximos 7 días</small></div><div class="stat"><b>${uniq.length}</b><small>total pendientes</small></div>`;
+  const days=[]; for(let i=0;i<Math.max(14,st.cfg.antelacion);i++) days.push(addDays(t,i));
+  $("pDays").innerHTML = days.map(f=>{ const d=parse(f), n=uniq.filter(r=>r.fecha===f).length, closed=!st.cfg.dias.includes(d.getUTCDay());
+    return `<button class="day pday" type="button" data-pf="${f}" aria-pressed="${f===pn.dia}" aria-label="${esc(longDate(f))}: ${n} citas"><small>${f===t?"hoy":DAYN[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><small class="cnt">${closed?"cerrado":n?n+(n>1?" citas":" cita"):"libre"}</small></button>`; }).join("");
+  $("pAll").setAttribute("aria-pressed", pn.dia==="todas");
+  $("copyToday").hidden = pn.dia==="todas";
+  const list = pn.dia==="todas" ? uniq : uniq.filter(r=>r.fecha===pn.dia);
+  if(!list.length){ $("agenda").innerHTML=`<div class="empty">${pn.dia==="todas"?"Todavía no hay citas. Cuando una clienta reserve, aparecerá aquí.":"No hay citas el "+esc(longDate(pn.dia))+"."}</div>`; return; }
+  const groups={}; list.forEach(r=>(groups[r.fecha]=groups[r.fecha]||[]).push(r));
+  $("agenda").innerHTML = Object.keys(groups).sort().map(f=>`<div class="dgroup"><h3>${f===t?"Hoy · ":""}${esc(longDate(f))} <span class="hint">· ${groups[f].length} ${groups[f].length>1?"citas":"cita"}</span></h3>${groups[f].map(r=>{
+    const h=String(r.hora).slice(0,5), tel=normPhone(r.telefono), msg=`Hola ${r.nombre}, te recordamos tu cita en Kas Lash Studio el ${longDate(r.fecha)} a las ${h}. Te esperamos en ${ADDR}.`;
+    return `<div class="row"><div class="h">${esc(h)}<small style="display:block;font-family:Jost,sans-serif;font-size:13px;font-weight:400;color:var(--soft)">hasta ${esc(endRow(r))}</small></div><div class="who"><b>${esc(r.nombre)} ${esc(r.apellidos)}</b><small>${esc(r.servicio||"")} · ${esc(r.telefono)}</small></div><div class="btns"><a class="ghost mini" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}">Recordatorio WhatsApp</a><button class="ghost mini danger" data-cancel="${esc(r.id)}">Cancelar</button></div></div>`; }).join("")}</div>`).join("");
 }
+$("pDays").addEventListener("click",e=>{ const b=e.target.closest("[data-pf]"); if(!b) return; pn.dia=b.dataset.pf; renderAgenda(); });
+$("pAll").onclick=()=>{ pn.dia = pn.dia==="todas" ? madridToday() : "todas"; renderAgenda(); };
 $("agenda").addEventListener("click", async e=>{
   const b=e.target.closest("[data-cancel]"); if(!b) return;
   if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="¿Seguro? Pulsa otra vez"; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=""; b.textContent="Cancelar"; } },4000); return; }
-  try{ await api.cancelar(b.dataset.cancel); toast("Cita cancelada"); await refreshPanel(); }catch(x){ toast("No se pudo cancelar"); }
+  try{ const r=pn.res.find(x=>String(x.id)===b.dataset.cancel); await api.cancelar(r||{id:b.dataset.cancel}); toast("Cita cancelada"); await refreshPanel(); }catch(x){ toast("No se pudo cancelar"); }
 });
 $("copyToday").onclick=async()=>{
-  const t=madridToday(), list=pn.res.filter(r=>r.fecha===t);
-  const txt = list.length ? `Citas de hoy (${longDate(t)}):\n`+list.map(r=>`${String(r.hora).slice(0,5)} · ${r.nombre} ${r.apellidos} · ${r.servicio||""} · ${r.telefono}`).join("\n") : "Hoy no hay citas.";
+  const t=pn.dia&&pn.dia!=="todas"?pn.dia:madridToday(), list=firstRows(pn.res).filter(r=>r.fecha===t);
+  const txt = list.length ? `Citas del ${longDate(t)}:\n`+list.map(r=>`${String(r.hora).slice(0,5)}–${endRow(r)} · ${r.nombre} ${r.apellidos} · ${r.servicio||""} · ${r.telefono}`).join("\n") : `No hay citas el ${longDate(t)}.`;
   try{ await navigator.clipboard.writeText(txt); toast("Copiado"); }catch(x){ toast("No se pudo copiar"); }
 };
 // bloqueos
@@ -406,7 +445,7 @@ function renderCfg(){
   $("cfgIni").value=c.inicio; $("cfgFin").value=c.fin; $("cfgWa").value=c.whatsapp||""; $("cfgAnt").value=c.antelacion;
   cfgPreview();
 }
-function cfgPreview(){ const s=slotsFor({inicio:$("cfgIni").value||"05:00",fin:$("cfgFin").value||"18:00"}); $("cfgPreview").textContent = s.length ? `Horas que verán las clientas: ${s.join(" · ")}` : "Con este horario no cabe ninguna cita de 2 horas."; }
+function cfgPreview(){ const s=slotsFor({inicio:$("cfgIni").value||"09:00",fin:$("cfgFin").value||"18:00"}); $("cfgPreview").textContent = s.length ? `Horas que verán las clientas: ${s.join(" · ")}` : "Con este horario no cabe ninguna cita de 2 horas."; }
 $("cfgIni").addEventListener("input",cfgPreview); $("cfgFin").addEventListener("input",cfgPreview);
 $("cfgForm").addEventListener("submit", async e=>{
   e.preventDefault();
