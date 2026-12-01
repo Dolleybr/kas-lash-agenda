@@ -4,7 +4,7 @@
 create table if not exists config (
   id int primary key default 1 check (id = 1),
   dias int[] not null default '{1,2,3,4,5,6}',
-  inicio text not null default '09:00',
+  inicio text not null default '10:00',
   fin text not null default '18:00',
   whatsapp text default '34664452979',
   antelacion int not null default 30

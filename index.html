@@ -244,7 +244,7 @@ const MAPS = "https://www.google.com/maps/search/?api=1&query="+encodeURICompone
 const DAYN = ["dom","lun","mar","mié","jue","vie","sáb"];
 const DAYL = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const MON = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const DEF_CFG = {dias:[1,2,3,4,5,6], inicio:"09:00", fin:"18:00", whatsapp:"34664452979", antelacion:30};
+const DEF_CFG = {dias:[1,2,3,4,5,6], inicio:"10:00", fin:"18:00", whatsapp:"34664452979", antelacion:30};
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast = t => { const e=$("toast"); e.textContent=t; e.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("on"),2600); };
@@ -444,7 +444,7 @@ function renderCfg(){
   $("cfgIni").value=c.inicio; $("cfgFin").value=c.fin; $("cfgWa").value=c.whatsapp||""; $("cfgAnt").value=c.antelacion;
   cfgPreview();
 }
-function cfgPreview(){ const s=slotsFor({inicio:$("cfgIni").value||"09:00",fin:$("cfgFin").value||"18:00"}); $("cfgPreview").textContent = s.length ? `Horas que verán las clientas: ${s.join(" · ")}` : "Con este horario no cabe ninguna cita de 1 h 30."; }
+function cfgPreview(){ const s=slotsFor({inicio:$("cfgIni").value||"10:00",fin:$("cfgFin").value||"18:00"}); $("cfgPreview").textContent = s.length ? `Horas que verán las clientas: ${s.join(" · ")}` : "Con este horario no cabe ninguna cita de 1 h 30."; }
 $("cfgIni").addEventListener("input",cfgPreview); $("cfgFin").addEventListener("input",cfgPreview);
 $("cfgForm").addEventListener("submit", async e=>{
   e.preventDefault();
