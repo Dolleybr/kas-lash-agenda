@@ -41,7 +41,7 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-hei
 .step{margin-bottom:30px}.step:last-child{margin-bottom:0}
 .step h2{font-size:26px;display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
 .step h2 span{font-family:Jost,sans-serif;font-size:13px;font-weight:600;color:var(--gold);background:var(--goldbg);border-radius:99px;padding:2px 10px}
-.chips{display:flex;flex-wrap:wrap;gap:10px}.sgroup{margin-bottom:14px}.sg{font-size:13px;font-weight:600;color:var(--gold);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}.sgroup{margin-bottom:14px}.chip .sn{display:block}.chip .sp{display:block;font-size:13px;font-weight:600;color:var(--gold);margin-top:1px}.chip .sp s{color:var(--soft);font-weight:400}.chip{text-align:left;line-height:1.25;padding:8px 16px}.sg{font-size:13px;font-weight:600;color:var(--gold);margin-bottom:8px}
 button{font:inherit;color:inherit;cursor:pointer}
 .chip{min-height:44px;padding:8px 18px;border-radius:99px;border:1px solid var(--line);background:transparent}
 .chip[aria-pressed=true]{border-color:var(--gold);background:var(--goldbg);color:var(--ink);font-weight:500}
@@ -225,19 +225,19 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 // =======================================================================================
 const DUR = 90; // minutos por cita (1 h 30)
 const SERVICES = [
-  {g:"Pestañas",n:"Extensiones de pestañas pelo a pelo"},
-  {g:"Pestañas",n:"Extensiones pelo a pelo volumen"},
-  {g:"Pestañas",n:"Extensiones de pestañas 3D-4D"},
-  {g:"Pestañas",n:"Extensiones de pestañas 5D-6D"},
-  {g:"Pestañas",n:"Extensiones volumen ruso"},
-  {g:"Pestañas",n:"Extensiones efecto eyeliner 2D-3D"},
-  {g:"Pestañas",n:"Relleno de extensiones"},
-  {g:"Pestañas",n:"Retoque de pestañas"},
-  {g:"Pestañas",n:"Retirada de extensiones"},
-  {g:"Pestañas",n:"Lifting de pestañas + tinte"},
-  {g:"Cejas",n:"Lifting o laminado de cejas con tinte"},
-  {g:"Cejas",n:"Diseño + tinte de cejas"},
-  {g:"Combo",n:"Laminado de cejas + lifting de pestañas",b:2}
+  {g:"Pestañas",n:"Extensiones de pestañas pelo a pelo",p:"60 €"},
+  {g:"Pestañas",n:"Extensiones pelo a pelo volumen",p:"55 €"},
+  {g:"Pestañas",n:"Extensiones de pestañas 3D-4D",p:"60 €"},
+  {g:"Pestañas",n:"Extensiones de pestañas 5D-6D",p:"70 €"},
+  {g:"Pestañas",n:"Extensiones volumen ruso",p:"80 €"},
+  {g:"Pestañas",n:"Extensiones efecto eyeliner 2D-3D",p:"desde 60 €"},
+  {g:"Pestañas",n:"Relleno de extensiones",p:"45 €"},
+  {g:"Pestañas",n:"Retoque de pestañas",p:"desde 35 €"},
+  {g:"Pestañas",n:"Retirada de extensiones",p:"15 €"},
+  {g:"Pestañas",n:"Lifting de pestañas + tinte",p:"60 €"},
+  {g:"Cejas",n:"Lifting o laminado de cejas con tinte",p:"60 €"},
+  {g:"Cejas",n:"Diseño + tinte de cejas",p:"35 €"},
+  {g:"Combo",n:"Laminado de cejas + lifting de pestañas",p:"105 €",old:"120 €",b:2}
 ];
 const ADDR = "Via Augusta 149, Barcelona";
 const MAPS = "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent("Kas Lash Studio, Via Augusta 149, 08021 Barcelona");
@@ -310,7 +310,7 @@ const openDay = f => st.cfg.dias.includes(parse(f).getUTCDay());
 
 function renderServices(){
   const groups=[...new Set(SERVICES.map(s=>s.g))];
-  $("services").innerHTML = groups.map(g=>`<div class="sgroup"><div class="sg">${esc(g)}</div><div class="chips">${SERVICES.filter(s=>s.g===g).map(s=>`<button class="chip" type="button" aria-pressed="${s.n===st.servicio}" data-s="${esc(s.n)}">${esc(s.n)}${s.b?` <span class="hint">· ${DUR*s.b/60} h</span>`:""}</button>`).join("")}</div></div>`).join("");
+  $("services").innerHTML = groups.map(g=>`<div class="sgroup"><div class="sg">${esc(g)}</div><div class="chips">${SERVICES.filter(s=>s.g===g).map(s=>`<button class="chip" type="button" aria-pressed="${s.n===st.servicio}" data-s="${esc(s.n)}"><span class="sn">${esc(s.n)}</span><span class="sp">${s.old?`<s>${esc(s.old)}</s> `:""}${esc(s.p)}${s.b?` · ${DUR*s.b/60} h`:""}</span></button>`).join("")}</div></div>`).join("");
 }
 function renderDays(){
   const today=madridToday(), list=[];
@@ -325,7 +325,7 @@ function renderSlots(){
     return `<button class="slot" type="button" data-h="${h}" aria-pressed="${h===st.hora}" ${busy?"disabled":""}><b>${h}</b><small>${busy?"No disponible":"hasta las "+endOf(h)}</small></button>`; }).join("") || `<div class="empty">No hay horas este día.</div>`;
 }
 function renderSummary(){
-  $("summary").innerHTML = `<span><b>Servicio:</b> ${esc(st.servicio)}</span><span><b>Día:</b> ${st.fecha?esc(longDate(st.fecha)):"—"}</span><span><b>Hora:</b> ${st.hora?esc(st.hora+" – "+endOf(st.hora)):"—"}</span>`;
+  $("summary").innerHTML = `<span><b>Servicio:</b> ${esc(st.servicio)}</span><span><b>Precio:</b> ${esc(svc().p)}</span><span><b>Día:</b> ${st.fecha?esc(longDate(st.fecha)):"—"}</span><span><b>Hora:</b> ${st.hora?esc(st.hora+" – "+endOf(st.hora)):"—"}</span>`;
   $("submitBtn").disabled = !(st.fecha && st.hora);
 }
 function renderAll(){ renderServices(); renderDays(); renderSlots(); renderSummary(); }
@@ -364,7 +364,7 @@ $("form").addEventListener("submit", async e=>{
 
 function showDone(nombre){
   const f=st.fecha, h=st.hora, fin=endOf(h);
-  $("doneText").textContent = `Gracias, ${nombre}. Te esperamos el ${longDate(f)} a las ${h} (hasta las ${fin}) para ${st.servicio.toLowerCase()}. Estamos en ${ADDR}.`;
+  $("doneText").textContent = `Gracias, ${nombre}. Te esperamos el ${longDate(f)} a las ${h} (hasta las ${fin}) para ${st.servicio.toLowerCase()} (${svc().p}). Estamos en ${ADDR}.`;
   const d=f.replace(/-/g,""), t1=h.replace(":","")+"00", t2=fin.replace(":","")+"00";
   $("calLink").href = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Cita en Kas Lash Studio")}&dates=${d}T${t1}/${d}T${t2}&ctz=Europe/Madrid&details=${encodeURIComponent(st.servicio)}&location=${encodeURIComponent("Kas Lash Studio, Via Augusta 149, 08021 Barcelona")}`;
   const wa=normPhone(st.cfg.whatsapp||"");
