@@ -79,6 +79,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 @keyframes tick{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.done path{animation:none;stroke-dashoffset:0}}
 .done h2{font-size:clamp(30px,5vw,42px);margin-bottom:8px}
+.senal{background:var(--blush);border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:15px;line-height:1.5}
+.senal b{font-weight:600}
+.pay{background:var(--blush);border:1px solid var(--gold);border-radius:18px;padding:18px 20px;margin:18px auto 0;max-width:460px;text-align:left;font-size:15px;line-height:1.55}
+.pay h3{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;margin-bottom:6px}
+.pay .num{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 14px;border-radius:12px;background:var(--bg);font-weight:600;font-size:18px;letter-spacing:.02em}
+.pay .num button{min-height:36px;padding:4px 14px;font-size:14px}
+.pay small{color:var(--soft);display:block;margin-top:6px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
 .demo{background:var(--goldbg);color:var(--ink);font-size:13px;text-align:center;padding:8px 16px}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:10px 16px 40px}
@@ -148,6 +155,7 @@ footer a{color:var(--soft)}footer{line-height:2}
           <label>Teléfono <span class="hint">Te escribiremos por WhatsApp para confirmar</span>
             <input id="fTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+34 612 345 678" required maxlength="20"></label>
           <div class="summary" id="summary"></div>
+          <div class="senal">Para asegurar tu cita pedimos una <b>señal de 20 €</b> por <b>Bizum</b>. Te daremos los datos al confirmar y se descuenta del precio del servicio.</div>
           <div class="err" id="formErr" role="alert"></div>
           <button class="cta" id="submitBtn" type="submit">Confirmar reserva</button>
         </form>
@@ -155,8 +163,16 @@ footer a{color:var(--soft)}footer{line-height:2}
     </div>
     <div class="done" id="done" hidden>
       <svg viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="39" stroke-width="2"/><path d="M26 43l11 11 22-24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <h2>¡Cita reservada!</h2>
+      <h2>¡Casi lista tu cita!</h2>
       <p id="doneText"></p>
+      <div class="pay" id="pay">
+        <h3>Último paso: señal de 20 €</h3>
+        <div>Tu cita queda confirmada cuando recibamos la señal por <b>Bizum</b>.</div>
+        <div class="num"><span id="bizumNum"></span><button class="ghost" id="copyNum" type="button">Copiar</button></div>
+        <div>Concepto: <b id="bizumConc"></b></div>
+        <small>Después envíanos el comprobante por WhatsApp. Si no podemos confirmarla, la hora puede volver a quedar libre.</small>
+        <div class="actions" style="margin-top:14px"><a class="cta" id="waPago" target="_blank" rel="noopener" hidden style="display:inline-flex;align-items:center;justify-content:center;padding:0 22px;text-decoration:none;min-height:48px;font-size:16px">Enviar comprobante</a></div>
+      </div>
       <div class="actions">
         <a class="ghost" id="calLink" target="_blank" rel="noopener">Añadir a Google Calendar</a>
         <a class="ghost" id="waStudio" target="_blank" rel="noopener" hidden>Escribir al estudio por WhatsApp</a>
@@ -371,6 +387,15 @@ function showDone(nombre){
   $("waStudio").hidden = !wa;
   if(wa) $("waStudio").href = `https://wa.me/${wa}?text=${encodeURIComponent(`Hola, soy ${nombre}. Acabo de reservar ${st.servicio} el ${longDate(f)} a las ${h}.`)}`;
   $("mapLink").href=MAPS;
+  const nom=wa?("+"+wa.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/,"$1 $2 $3 $4")):"";
+  $("pay").hidden=!wa;
+  if(wa){
+    const conc=`${nombre} ${f.split("-").reverse().slice(0,2).join("/")} ${h}`;
+    $("bizumNum").textContent=nom; $("bizumConc").textContent=conc;
+    $("copyNum").textContent="Copiar"; $("copyNum").onclick=async()=>{ try{ await navigator.clipboard.writeText("+"+wa); $("copyNum").textContent="¡Copiado!"; }catch(e){ $("copyNum").textContent=nom; } };
+    $("waPago").hidden=false;
+    $("waPago").href=`https://wa.me/${wa}?text=${encodeURIComponent(`Hola, soy ${nombre}. Te envío el comprobante del Bizum de 20 € de la señal para mi cita del ${longDate(f)} a las ${h} (${st.servicio}).`)}`;
+  }
   $("bookForm").hidden=true; $("done").hidden=false; $("done").scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("again").onclick=async()=>{ $("form").reset(); st.hora=null; st.fecha=null; $("done").hidden=true; $("bookForm").hidden=false; await loadBusy(); renderAll(); };
