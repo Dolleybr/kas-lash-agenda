@@ -82,6 +82,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .senal{background:var(--blush);border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:15px;line-height:1.5}
 .senal b{font-weight:600}
 .pay{background:var(--blush);border:1px solid var(--gold);border-radius:18px;padding:18px 20px;margin:18px auto 0;max-width:460px;text-align:left;font-size:15px;line-height:1.55}
+.senal .num{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px;padding:10px 14px;border-radius:12px;background:var(--bg);font-weight:600;font-size:18px}
+.senal .num button{min-height:36px;padding:4px 14px;font-size:14px}
 .pay h3{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;margin-bottom:6px}
 .pay .num{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 14px;border-radius:12px;background:var(--bg);font-weight:600;font-size:18px;letter-spacing:.02em}
 .pay .num button{min-height:36px;padding:4px 14px;font-size:14px}
@@ -155,7 +157,9 @@ footer a{color:var(--soft)}footer{line-height:2}
           <label>Teléfono <span class="hint">Te escribiremos por WhatsApp para confirmar</span>
             <input id="fTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+34 612 345 678" required maxlength="20"></label>
           <div class="summary" id="summary"></div>
-          <div class="senal">Para asegurar tu cita pedimos una <b>señal de 20 €</b> por <b>Bizum</b>. Te daremos los datos al confirmar y se descuenta del precio del servicio.</div>
+          <div class="senal">Para asegurar tu cita pedimos una <b>señal de 20 €</b> por <b>Bizum</b>, que se descuenta del precio del servicio.
+            <div class="num"><span id="bizumPre"></span><button class="ghost" id="copyPre" type="button">Copiar</button></div>
+            <small style="color:var(--soft)">Puedes copiarlo ya o después de reservar.</small></div>
           <div class="err" id="formErr" role="alert"></div>
           <button class="cta" id="submitBtn" type="submit">Confirmar reserva</button>
         </form>
@@ -169,7 +173,7 @@ footer a{color:var(--soft)}footer{line-height:2}
         <h3>Último paso: señal de 20 €</h3>
         <div>Tu cita queda confirmada cuando recibamos la señal por <b>Bizum</b>.</div>
         <div class="num"><span id="bizumNum"></span><button class="ghost" id="copyNum" type="button">Copiar</button></div>
-        <div>Concepto: <b id="bizumConc"></b></div>
+        <div class="num" style="font-size:16px"><span>Concepto: <b id="bizumConc"></b></span><button class="ghost" id="copyConc" type="button">Copiar</button></div>
         <small>Después envíanos el comprobante por WhatsApp. Si no podemos confirmarla, la hora puede volver a quedar libre.</small>
         <div class="actions" style="margin-top:14px"><a class="cta" id="waPago" target="_blank" rel="noopener" hidden style="display:inline-flex;align-items:center;justify-content:center;padding:0 22px;text-decoration:none;min-height:48px;font-size:16px">Enviar comprobante</a></div>
       </div>
@@ -378,6 +382,8 @@ $("form").addEventListener("submit", async e=>{
   finally{ $("submitBtn").textContent="Confirmar reserva"; renderSummary(); }
 });
 
+function copyBtn(btn,text,fallback){ btn.textContent="Copiar"; btn.onclick=async()=>{ try{ await navigator.clipboard.writeText(text); btn.textContent="¡Copiado!"; setTimeout(()=>btn.textContent="Copiar",2000); }catch(e){ btn.textContent="Mantén pulsado el texto"; } }; }
+function initPre(){ const w=normPhone(st.cfg.whatsapp||""); const box=$("bizumPre").closest(".num"); box.hidden=!w; if(!w) return; $("bizumPre").textContent="+"+w.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/,"$1 $2 $3 $4"); copyBtn($("copyPre"),"+"+w); }
 function showDone(nombre){
   const f=st.fecha, h=st.hora, fin=endOf(h);
   $("doneText").textContent = `Gracias, ${nombre}. Te esperamos el ${longDate(f)} a las ${h} (hasta las ${fin}) para ${st.servicio.toLowerCase()} (${svc().p}). Estamos en ${ADDR}.`;
@@ -392,7 +398,7 @@ function showDone(nombre){
   if(wa){
     const conc=`${nombre} ${f.split("-").reverse().slice(0,2).join("/")} ${h}`;
     $("bizumNum").textContent=nom; $("bizumConc").textContent=conc;
-    $("copyNum").textContent="Copiar"; $("copyNum").onclick=async()=>{ try{ await navigator.clipboard.writeText("+"+wa); $("copyNum").textContent="¡Copiado!"; }catch(e){ $("copyNum").textContent=nom; } };
+    copyBtn($("copyNum"),"+"+wa,nom); copyBtn($("copyConc"),conc,conc);
     $("waPago").hidden=false;
     $("waPago").href=`https://wa.me/${wa}?text=${encodeURIComponent(`Hola, soy ${nombre}. Te envío el comprobante del Bizum de 20 € de la señal para mi cita del ${longDate(f)} a las ${h} (${st.servicio}).`)}`;
   }
@@ -500,7 +506,7 @@ window.addEventListener("hashchange",route);
 (async()=>{
   renderAll();
   $("bDate").value = madridToday();
-  try{ st.cfg = await api.config(); await loadBusy(); }catch(x){ $("slots").innerHTML=`<div class="empty">No se pudo cargar la agenda. Recarga la página.</div>`; }
+  try{ st.cfg = await api.config(); initPre(); await loadBusy(); }catch(x){ $("slots").innerHTML=`<div class="empty">No se pudo cargar la agenda. Recarga la página.</div>`; }
   renderAll(); route();
   setInterval(async()=>{ if(location.hash!=="#panel"&&!$("bookForm").hidden){ try{ await loadBusy(); renderDays(); renderSlots(); renderSummary(); }catch(x){} } }, 60000);
 })();
