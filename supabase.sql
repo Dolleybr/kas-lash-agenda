@@ -72,3 +72,6 @@ grant execute on function esta_bloqueado(date, text) to anon, authenticated;
 
 -- Citas de 4 h (combo): las dos franjas comparten "grupo"
 alter table reservas add column if not exists grupo text;
+
+-- Señal de 20 € (Bizum): marcar si ya está pagada
+alter table reservas add column if not exists senal boolean not null default false;

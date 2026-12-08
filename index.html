@@ -51,7 +51,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .day small{font-size:13px;color:var(--soft);text-transform:lowercase}
 .day[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .day[aria-pressed=true] small{color:inherit}
-.day:disabled{opacity:.35;cursor:not-allowed}.pday{width:84px}.pday .cnt{font-size:12px;white-space:nowrap}
+.day:disabled{opacity:.35;cursor:not-allowed}.pday{width:84px;position:relative}
+.pday.has{border-color:var(--gold);background:var(--goldbg)}.pday.has .cnt{font-weight:600;color:var(--ink)}
+.pday.has::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.pday.has.pend::after{background:var(--bad)}
+.sen{min-height:36px;border-radius:99px;padding:4px 14px;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.sen.no{border-color:var(--bad);color:var(--bad)}.sen.ok{background:var(--gold);border-color:var(--gold);color:#fff}.pday .cnt{font-size:12px;white-space:nowrap}
 .dayrow{display:flex;align-items:center;gap:8px}.dayrow .days{flex:1}
 .arrow{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -295,6 +300,7 @@ if (sb) {
     async logout(){ await sb.auth.signOut(); },
     async reservas(desde){ const {data,error}=await sb.from("reservas").select("*").gte("fecha",desde).order("fecha").order("hora"); if(error) throw error; return data; },
     async cancelar(r){ const q=sb.from("reservas").delete(); const {error}=await (r.grupo?q.eq("grupo",r.grupo):q.eq("id",r.id)); if(error) throw error; },
+    async senal(r,val){ const q=sb.from("reservas").update({senal:val}); const {error}=await (r.grupo?q.eq("grupo",r.grupo):q.eq("id",r.id)); if(error) throw error; },
     async bloqueos(desde){ const {data,error}=await sb.from("bloqueos").select("*").gte("fecha",desde); if(error) throw error; return data; },
     async bloquear(fecha,hora){ const {error}=await sb.from("bloqueos").insert({fecha,hora}); if(error) throw error; },
     async desbloquear(id){ const {error}=await sb.from("bloqueos").delete().eq("id",id); if(error) throw error; },
@@ -309,6 +315,7 @@ if (sb) {
     async reservar(rows){ const all=R(); if(rows.some(r=>all.some(x=>x.fecha===r.fecha&&x.hora===r.hora)||B().some(b=>b.fecha===r.fecha&&(!b.hora||b.hora===r.hora)))) return "ocupado"; rows.forEach((r,k)=>all.push({...r,id:Date.now().toString(36)+k})); demoStore.set("reservas",all); return "ok"; },
     async login(){}, async session(){ return !!demoStore.get("sesion"); }, async logout(){ demoStore.set("sesion",false); },
     async reservas(desde){ return R().filter(r=>r.fecha>=desde).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)); },
+    async senal(r,val){ demoStore.set("reservas",R().map(x=>(r.grupo?x.grupo===r.grupo:x.id===r.id)?{...x,senal:val}:x)); },
     async cancelar(r){ demoStore.set("reservas",R().filter(x=>r.grupo?x.grupo!==r.grupo:x.id!==r.id)); },
     async bloqueos(desde){ return B().filter(b=>b.fecha>=desde); },
     async bloquear(fecha,hora){ const b=B(); b.push({id:Date.now().toString(36),fecha,hora}); demoStore.set("bloqueos",b); },
@@ -423,11 +430,11 @@ const endRow = r => { const parts=pn.res.filter(x=>r.grupo&&x.grupo===r.grupo); 
 function renderAgenda(){
   const t=madridToday(), w=addDays(t,6), uniq=firstRows(pn.res);
   if(pn.dia===null) pn.dia=t;
-  const hoy=uniq.filter(r=>r.fecha===t).length, sem=uniq.filter(r=>r.fecha<=w).length;
-  $("stats").innerHTML = `<div class="stat"><b>${hoy}</b><small>citas hoy</small></div><div class="stat"><b>${sem}</b><small>próximos 7 días</small></div><div class="stat"><b>${uniq.length}</b><small>total pendientes</small></div>`;
+  const hoy=uniq.filter(r=>r.fecha===t).length, sem=uniq.filter(r=>r.fecha<=w).length, pend=uniq.filter(r=>!r.senal).length;
+  $("stats").innerHTML = `<div class="stat"><b>${hoy}</b><small>citas hoy</small></div><div class="stat"><b>${sem}</b><small>próximos 7 días</small></div><div class="stat"><b>${pend}</b><small>señales sin pagar</small></div>`;
   const days=[]; for(let i=0;i<Math.max(14,st.cfg.antelacion);i++) days.push(addDays(t,i));
-  $("pDays").innerHTML = days.map(f=>{ const d=parse(f), n=uniq.filter(r=>r.fecha===f).length, closed=!st.cfg.dias.includes(d.getUTCDay());
-    return `<button class="day pday" type="button" data-pf="${f}" aria-pressed="${f===pn.dia}" aria-label="${esc(longDate(f))}: ${n} citas"><small>${f===t?"hoy":DAYN[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><small class="cnt">${closed?"cerrado":n?n+(n>1?" citas":" cita"):"libre"}</small></button>`; }).join("");
+  $("pDays").innerHTML = days.map(f=>{ const d=parse(f), dl=uniq.filter(r=>r.fecha===f), n=dl.length, np=dl.filter(r=>!r.senal).length, closed=!st.cfg.dias.includes(d.getUTCDay());
+    return `<button class="day pday${n?" has":""}${np?" pend":""}" type="button" data-pf="${f}" aria-pressed="${f===pn.dia}" aria-label="${esc(longDate(f))}: ${n} citas"><small>${f===t?"hoy":DAYN[d.getUTCDay()]}</small><b>${d.getUTCDate()}</b><small class="cnt">${closed?"cerrado":n?n+(n>1?" citas":" cita"):"libre"}</small></button>`; }).join("");
   $("pAll").setAttribute("aria-pressed", pn.dia==="todas");
   $("copyToday").hidden = pn.dia==="todas";
   const list = pn.dia==="todas" ? uniq : uniq.filter(r=>r.fecha===pn.dia);
@@ -435,11 +442,13 @@ function renderAgenda(){
   const groups={}; list.forEach(r=>(groups[r.fecha]=groups[r.fecha]||[]).push(r));
   $("agenda").innerHTML = Object.keys(groups).sort().map(f=>`<div class="dgroup"><h3>${f===t?"Hoy · ":""}${esc(longDate(f))} <span class="hint">· ${groups[f].length} ${groups[f].length>1?"citas":"cita"}</span></h3>${groups[f].map(r=>{
     const h=String(r.hora).slice(0,5), tel=normPhone(r.telefono), msg=`Hola ${r.nombre}, te recordamos tu cita en Kas Lash Studio el ${longDate(r.fecha)} a las ${h}. Te esperamos en ${ADDR}.`;
-    return `<div class="row"><div class="h">${esc(h)}<small style="display:block;font-family:Jost,sans-serif;font-size:13px;font-weight:400;color:var(--soft)">hasta ${esc(endRow(r))}</small></div><div class="who"><b>${esc(r.nombre)} ${esc(r.apellidos)}</b><small>${esc(r.servicio||"")} · ${esc(r.telefono)}</small></div><div class="btns"><a class="ghost mini" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}">Recordatorio WhatsApp</a><button class="ghost mini danger" data-cancel="${esc(r.id)}">Cancelar</button></div></div>`; }).join("")}</div>`).join("");
+    return `<div class="row"><div class="h">${esc(h)}<small style="display:block;font-family:Jost,sans-serif;font-size:13px;font-weight:400;color:var(--soft)">hasta ${esc(endRow(r))}</small></div><div class="who"><b>${esc(r.nombre)} ${esc(r.apellidos)}</b><small>${esc(r.servicio||"")} · ${esc(r.telefono)}</small></div><div class="btns"><a class="ghost mini" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}">Recordatorio WhatsApp</a><button class="sen ${r.senal?"ok":"no"}" data-senal="${esc(r.id)}">${r.senal?"Señal pagada ✓":"Señal pendiente"}</button><button class="ghost mini danger" data-cancel="${esc(r.id)}">Cancelar</button></div></div>`; }).join("")}</div>`).join("");
 }
 $("pDays").addEventListener("click",e=>{ const b=e.target.closest("[data-pf]"); if(!b) return; pn.dia=b.dataset.pf; renderAgenda(); });
 $("pAll").onclick=()=>{ pn.dia = pn.dia==="todas" ? madridToday() : "todas"; renderAgenda(); };
 $("agenda").addEventListener("click", async e=>{
+  const sb2=e.target.closest("[data-senal]");
+  if(sb2){ const r=pn.res.find(x=>String(x.id)===sb2.dataset.senal); if(!r) return; try{ await api.senal(r,!r.senal); await refreshPanel(); }catch(x){ toast("Falta añadir la columna «senal» en Supabase"); } return; }
   const b=e.target.closest("[data-cancel]"); if(!b) return;
   if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="¿Seguro? Pulsa otra vez"; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=""; b.textContent="Cancelar"; } },4000); return; }
   try{ const r=pn.res.find(x=>String(x.id)===b.dataset.cancel); await api.cancelar(r||{id:b.dataset.cancel}); toast("Cita cancelada"); await refreshPanel(); }catch(x){ toast("No se pudo cancelar"); }
